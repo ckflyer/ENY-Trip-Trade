@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>DECS Trip Trade Builder</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0d0f12;
+    --bg2: #13161b;
+    --bg3: #1a1e25;
+    --bg4: #21262f;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --text: #e8eaf0;
+    --text2: #8b92a0;
+    --text3: #555d6b;
+    --accent: #3b7dd8;
+    --accent2: #2a5fa8;
+    --green: #3a8c5c;
+    --green-text: #5dbb82;
+    --amber: #8c6b1e;
+    --amber-text: #d4a64a;
+    --red: #8c2e2e;
+    --red-text: #d46060;
+    --mono: 'Courier New', Courier, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --radius: 8px;
+    --radius-lg: 12px;
+  }
+
+  body { background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 14px; min-height: 100vh; }
+
+  .app { max-width: 820px; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+
+  /* Header */
+  .app-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 2rem; }
+  .app-title { font-family: var(--mono); font-size: 11px; letter-spacing: 0.15em; text-transform: uppercase; color: var(--text3); margin-bottom: 6px; }
+  .app-name { font-size: 22px; font-weight: 600; color: var(--text); letter-spacing: -0.02em; }
+  .app-sub { font-size: 13px; color: var(--text2); margin-top: 4px; }
+
+  /* Tab nav */
+  .tabs { display: flex; gap: 2px; background: var(--bg2); border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 4px; margin-bottom: 1.5rem; overflow-x: auto; }
+  .tab { flex: 1; min-width: 0; padding: 8px 10px; font-size: 12px; font-family: var(--mono); letter-spacing: 0.04em; text-align: center; border: none; background: transparent; color: var(--text2); cursor: pointer; border-radius: var(--radius); white-space: nowrap; transition: background 0.15s, color 0.15s; }
+  .tab.active { background: var(--bg4); color: var(--text); }
+  .tab:hover:not(.active) { color: var(--text); }
+
+  /* Panels */
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* Cards */
+  .card { background: var(--bg2); border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 1.25rem; margin-bottom: 12px; }
+  .card-title { font-family: var(--mono); font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text3); margin-bottom: 14px; }
+
+  /* Grid */
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+
+  /* Fields */
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label { font-size: 11px; color: var(--text2); font-family: var(--mono); letter-spacing: 0.05em; }
+  .field input, .field select {
+    background: var(--bg3); border: 0.5px solid var(--border2); border-radius: var(--radius);
+    color: var(--text); font-family: var(--mono); font-size: 13px; padding: 8px 10px; outline: none;
+    transition: border-color 0.15s;
+  }
+  .field input:focus, .field select:focus { border-color: var(--accent); }
+  .field input::placeholder { color: var(--text3); }
+  .field select option { background: var(--bg3); }
+
+  /* Seat toggle */
+  .seg-toggle { display: flex; gap: 0; border: 0.5px solid var(--border2); border-radius: var(--radius); overflow: hidden; }
+  .seg-btn { flex: 1; padding: 8px 12px; font-size: 13px; font-family: var(--mono); letter-spacing: 0.08em; font-weight: 600; background: transparent; border: none; cursor: pointer; color: var(--text2); transition: background 0.15s, color 0.15s; }
+  .seg-btn.active { background: var(--accent); color: #fff; }
+
+  /* Toggle switch */
+  .toggle-row { display: flex; align-items: center; gap: 10px; }
+  .toggle { position: relative; width: 36px; height: 20px; flex-shrink: 0; }
+  .toggle input { opacity: 0; width: 0; height: 0; position: absolute; }
+  .tslider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background: var(--bg4); border: 0.5px solid var(--border2); border-radius: 20px; transition: 0.2s; }
+  .tslider:before { position: absolute; content: ""; height: 14px; width: 14px; left: 3px; bottom: 2px; background: var(--text3); border-radius: 50%; transition: 0.2s; }
+  input:checked + .tslider { background: var(--accent); border-color: var(--accent); }
+  input:checked + .tslider:before { transform: translateX(16px); background: #fff; }
+  .toggle-label { font-size: 13px; color: var(--text); }
+  .toggle-sub { font-size: 11px; color: var(--text3); margin-top: 2px; }
+
+  /* Output */
+  .output-block { background: var(--bg); border: 0.5px solid var(--border2); border-radius: var(--radius-lg); padding: 1.25rem; margin-bottom: 12px; }
+  .output-label { font-family: var(--mono); font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text3); margin-bottom: 10px; }
+  .output-string { font-family: var(--mono); font-size: 13px; line-height: 2; word-break: break-all; min-height: 40px; color: var(--text2); }
+  .output-string .cmd { color: #5b9cf6; }
+  .output-string .sep { color: var(--text3); }
+  .output-string .val { color: #e8eaf0; }
+  .output-string .opt { color: var(--green-text); }
+  .output-string .seat { color: var(--amber-text); }
+  .output-string .login { color: #b48cf5; }
+
+  /* Copy btn */
+  .copy-btn { width: 100%; padding: 11px; font-family: var(--mono); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; font-weight: 600; background: var(--accent2); border: none; border-radius: var(--radius); cursor: pointer; color: #fff; transition: background 0.15s; margin-bottom: 12px; }
+  .copy-btn:hover { background: var(--accent); }
+  .copy-btn.copied { background: var(--green); }
+
+  /* Breakdown */
+  .breakdown { }
+  .bk-row { display: flex; align-items: flex-start; gap: 12px; padding: 8px 0; border-top: 0.5px solid var(--border); }
+  .bk-row:first-child { border-top: none; padding-top: 0; }
+  .bk-num { font-family: var(--mono); font-size: 11px; color: var(--text3); min-width: 20px; padding-top: 1px; }
+  .bk-code { font-family: var(--mono); font-size: 12px; color: var(--text); flex-shrink: 0; min-width: 200px; }
+  .bk-desc { font-size: 12px; color: var(--text2); padding-top: 1px; }
+
+  /* Info box */
+  .info-box { background: rgba(59,125,216,0.08); border: 0.5px solid rgba(59,125,216,0.25); border-radius: var(--radius); padding: 10px 14px; font-size: 12px; color: var(--text2); line-height: 1.6; margin-bottom: 12px; }
+  .warn-box { background: rgba(140,107,30,0.1); border: 0.5px solid rgba(140,107,30,0.3); border-radius: var(--radius); padding: 10px 14px; font-size: 12px; color: var(--amber-text); line-height: 1.6; margin-bottom: 12px; }
+
+  /* Reference table */
+  .ref-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .ref-table th { text-align: left; font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text3); padding: 6px 10px; border-bottom: 0.5px solid var(--border); font-weight: 500; }
+  .ref-table td { padding: 8px 10px; border-bottom: 0.5px solid var(--border); vertical-align: top; }
+  .ref-table tr:last-child td { border-bottom: none; }
+  .ref-table .cmd-cell { font-family: var(--mono); color: #5b9cf6; font-size: 12px; white-space: nowrap; }
+  .ref-table .desc-cell { color: var(--text2); }
+  .ref-table .ex-cell { font-family: var(--mono); font-size: 11px; color: var(--text3); }
+
+  /* Status light */
+  .light { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+  .light.green { background: var(--green-text); }
+  .light.red { background: var(--red-text); }
+  .light.amber { background: var(--amber-text); }
+  .light.gray { background: var(--text3); }
+
+  /* Section divider */
+  .divider { height: 0.5px; background: var(--border); margin: 1.5rem 0; }
+
+  /* Scrollable ref */
+  .ref-scroll { max-height: 420px; overflow-y: auto; }
+  .ref-scroll::-webkit-scrollbar { width: 4px; }
+  .ref-scroll::-webkit-scrollbar-track { background: transparent; }
+  .ref-scroll::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+  @media (max-width: 560px) {
+    .grid2, .grid3 { grid-template-columns: 1fr; }
+    .bk-code { min-width: 140px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="app-header">
+    <div>
+      <div class="app-title">Envoy Air // DECS / Sabre</div>
+      <div class="app-name">Trip Trade Builder</div>
+      <div class="app-sub">Generate DECS command strings for FOS trip trades</div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="showTab('login')">FOS Login</button>
+    <button class="tab" onclick="showTab('swap')">Pilot-to-Pilot Swap</button>
+    <button class="tab" onclick="showTab('pickup')">Pick Up from OT</button>
+    <button class="tab" onclick="showTab('drop')">Drop / HIPOST</button>
+    <button class="tab" onclick="showTab('volunteer')">Volunteer List</button>
+    <button class="tab" onclick="showTab('test')">Test Trade</button>
+    <button class="tab" onclick="showTab('ref')">Reference</button>
+  </div>
+
+  <!-- ===================== LOGIN ===================== -->
+  <div class="panel active" id="panel-login">
+    <div class="info-box">Enter your FOS credentials to generate a login string. This logs you into personal mode in DECS/Sabre — required before any trip trade transaction.</div>
+    <div class="card">
+      <div class="card-title">FOS credentials</div>
+      <div class="grid2">
+        <div class="field">
+          <label>Employee number</label>
+          <input type="text" id="login-emp" placeholder="857023" oninput="genLogin()" maxlength="10" />
+        </div>
+        <div class="field">
+          <label>Password</label>
+          <input type="password" id="login-pass" placeholder="CMK68322" oninput="genLogin()" maxlength="20" />
+        </div>
+      </div>
+    </div>
+    <div class="output-block">
+      <div class="output-label">Login string</div>
+      <div class="output-string" id="login-output">—</div>
+    </div>
+    <button class="copy-btn" id="copy-login" onclick="copyField('login-output','copy-login')">Copy to clipboard</button>
+    <div class="card">
+      <div class="card-title">Command breakdown</div>
+      <div id="login-steps"></div>
+    </div>
+  </div>
+
+  <!-- ===================== SWAP ===================== -->
+  <div class="panel" id="panel-swap">
+    <div class="info-box">Pilot-to-pilot two-way straight swap. Either pilot may enter the trade. Both pilots must have trip trade authorized (HIY). Use <strong>ET</strong> instead of HZ if the response reads "TRIP TRADE FINALIZATION STARTED".</div>
+    <div class="card">
+      <div class="card-title">Seat position</div>
+      <div class="seg-toggle" style="max-width:180px">
+        <button class="seg-btn active" id="swap-fo" onclick="setSwapSeat('FO')">FO</button>
+        <button class="seg-btn" id="swap-ca" onclick="setSwapSeat('CA')">CA</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Your trip — A side</div>
+      <div class="grid2">
+        <div class="field"><label>Sequence number</label><input type="text" id="swap-seq-a" placeholder="6228" oninput="genSwap()" maxlength="8" /></div>
+        <div class="field"><label>Start date (e.g. 10Jul)</label><input type="text" id="swap-date-a" placeholder="10Jul" oninput="genSwap()" maxlength="6" /></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Their trip — B side</div>
+      <div class="grid2">
+        <div class="field"><label>Sequence number</label><input type="text" id="swap-seq-b" placeholder="6399" oninput="genSwap()" maxlength="8" /></div>
+        <div class="field"><label>Start date (e.g. 10Jul)</label><input type="text" id="swap-date-b" placeholder="10Jul" oninput="genSwap()" maxlength="6" /></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Options</div>
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <div class="toggle-row">
+          <label class="toggle"><input type="checkbox" id="swap-dfp" onchange="genSwap()" /><span class="tslider"></span></label>
+          <div><div class="toggle-label">Auto DFP adjustment (HTMD)</div><div class="toggle-sub">Days off will change — auto-remove duty free period conflicts</div></div>
+        </div>
+        <div class="toggle-row">
+          <label class="toggle"><input type="checkbox" id="swap-et" onchange="genSwap()" /><span class="tslider"></span></label>
+          <div><div class="toggle-label">Use ET instead of HZ to finalize</div><div class="toggle-sub">Use if DECS responds with "TRIP TRADE FINALIZATION STARTED"</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="output-block">
+      <div class="output-label">Generated string</div>
+      <div class="output-string" id="swap-output">—</div>
+    </div>
+    <button class="copy-btn" id="copy-swap" onclick="copyField('swap-output','copy-swap')">Copy to clipboard</button>
+    <div class="card"><div class="card-title">Command breakdown</div><div id="swap-steps"></div></div>
+  </div>
+
+  <!-- ===================== PICK UP ===================== -->
+  <div class="panel" id="panel-pickup">
+    <div class="info-box">Pick up a trip from open time (OT) or from the HIPOST list (posted sequences). HTMD eliminates duty free periods when necessary. HZ completes the transaction.</div>
+
+    <div class="card">
+      <div class="card-title">Seat position</div>
+      <div class="seg-toggle" style="max-width:180px">
+        <button class="seg-btn active" id="pu-fo" onclick="setPuSeat('FO')">FO</button>
+        <button class="seg-btn" id="pu-ca" onclick="setPuSeat('CA')">CA</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Trip to pick up</div>
+      <div class="grid2">
+        <div class="field"><label>Sequence number</label><input type="text" id="pu-seq" placeholder="22123" oninput="genPickup()" maxlength="8" /></div>
+        <div class="field"><label>Start date (e.g. 13Jan)</label><input type="text" id="pu-date" placeholder="13Jan" oninput="genPickup()" maxlength="6" /></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Options</div>
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <div class="toggle-row">
+          <label class="toggle"><input type="checkbox" id="pu-dfp" onchange="genPickup()" /><span class="tslider"></span></label>
+          <div><div class="toggle-label">Auto DFP adjustment (HTMD)</div><div class="toggle-sub">Remove duty free period conflicts for this pickup</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="output-block">
+      <div class="output-label">Generated string</div>
+      <div class="output-string" id="pu-output">—</div>
+    </div>
+    <button class="copy-btn" id="copy-pu" onclick="copyField('pu-output','copy-pu')">Copy to clipboard</button>
+    <div class="card"><div class="card-title">Command breakdown</div><div id="pu-steps"></div></div>
+
+    <div class="card" style="margin-top:12px">
+      <div class="card-title">View available sequences — N4D display entries</div>
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <div class="field">
+          <label>Base / Equipment / Seat / Date</label>
+          <div style="display:grid;grid-template-columns:1fr 1fr 80px 1fr;gap:8px">
+            <input type="text" id="n4d-base" placeholder="DFW" oninput="genN4D()" maxlength="5" />
+            <input type="text" id="n4d-eqp" placeholder="EMJ" oninput="genN4D()" maxlength="5" />
+            <select id="n4d-seat" onchange="genN4D()"><option value="CA">CA</option><option value="FO" selected>FO</option></select>
+            <input type="text" id="n4d-date" placeholder="28May" oninput="genN4D()" maxlength="6" />
+          </div>
+        </div>
+        <div class="toggle-row">
+          <label class="toggle"><input type="checkbox" id="n4d-legal" onchange="genN4D()" /><span class="tslider"></span></label>
+          <div><div class="toggle-label">Qualified/legal only (N4DL)</div><div class="toggle-sub">Filters to sequences you are legal and qualified to pick up</div></div>
+        </div>
+      </div>
+      <div class="output-block" style="margin-top:12px;margin-bottom:0">
+        <div class="output-label">N4D entry</div>
+        <div class="output-string" id="n4d-output">—</div>
+      </div>
+      <button class="copy-btn" id="copy-n4d" onclick="copyField('n4d-output','copy-n4d')" style="margin-top:8px;margin-bottom:0">Copy</button>
+    </div>
+  </div>
+
+  <!-- ===================== DROP / HIPOST ===================== -->
+  <div class="panel" id="panel-drop">
+    <div class="warn-box">Pilots who post a trip remain responsible for flying it unless it is picked up by another pilot. You may delete your posting at any time before it is picked up.</div>
+
+    <div class="card">
+      <div class="card-title">Post a trip to HIPOST (drop list)</div>
+      <div class="grid2">
+        <div class="field"><label>Sequence number</label><input type="text" id="post-seq" placeholder="9905" oninput="genPost()" maxlength="8" /></div>
+        <div class="field"><label>Start date (e.g. 16May)</label><input type="text" id="post-date" placeholder="16May" oninput="genPost()" maxlength="6" /></div>
+      </div>
+      <div style="margin-top:12px" class="toggle-row">
+        <label class="toggle"><input type="checkbox" id="post-hiboard" onchange="genPost()" /><span class="tslider"></span></label>
+        <div><div class="toggle-label">Also set HIBOARD indicator (/B)</div><div class="toggle-sub">Posts to the trip trade bulletin board as well</div></div>
+      </div>
+      <div class="output-block" style="margin-top:12px;margin-bottom:0">
+        <div class="output-label">HIPOST string</div>
+        <div class="output-string" id="post-output">—</div>
+      </div>
+      <button class="copy-btn" id="copy-post" onclick="copyField('post-output','copy-post')" style="margin-top:8px;margin-bottom:0">Copy</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Delete a posting</div>
+      <div class="grid2">
+        <div class="field"><label>Sequence number</label><input type="text" id="del-seq" placeholder="9905" oninput="genDel()" maxlength="8" /></div>
+        <div class="field"><label>Start date (e.g. 16May)</label><input type="text" id="del-date" placeholder="16May" oninput="genDel()" maxlength="6" /></div>
+      </div>
+      <div class="output-block" style="margin-top:12px;margin-bottom:0">
+        <div class="output-label">Delete posting string</div>
+        <div class="output-string" id="del-output">—</div>
+      </div>
+      <button class="copy-btn" id="copy-del" onclick="copyField('del-output','copy-del')" style="margin-top:8px;margin-bottom:0">Copy</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">One-way drop to another pilot</div>
+      <div class="info-box" style="margin-bottom:12px">Enter this in YOUR personal mode. The other pilot must have HIY on. Their sequence is removed; yours is given to them.</div>
+      <div class="grid3">
+        <div class="field"><label>Your emp #</label><input type="text" id="drop-myemp" placeholder="678234" oninput="genOneway()" maxlength="10" /></div>
+        <div class="field"><label>Their emp #</label><input type="text" id="drop-theiremp" placeholder="609234" oninput="genOneway()" maxlength="10" /></div>
+        <div class="field"><label>Your seq to drop</label><input type="text" id="drop-seq" placeholder="26114" oninput="genOneway()" maxlength="8" /></div>
+      </div>
+      <div class="grid2" style="margin-top:10px">
+        <div class="field"><label>Date (e.g. 13Dec)</label><input type="text" id="drop-date" placeholder="13Dec" oninput="genOneway()" maxlength="6" /></div>
+      </div>
+      <div class="toggle-row" style="margin-top:12px">
+        <label class="toggle"><input type="checkbox" id="drop-dfp" onchange="genOneway()" /><span class="tslider"></span></label>
+        <div><div class="toggle-label">Auto DFP adjustment (HTMD)</div><div class="toggle-sub">Remove the receiving pilot's duty free period conflicts</div></div>
+      </div>
+      <div class="output-block" style="margin-top:12px;margin-bottom:0">
+        <div class="output-label">One-way drop string</div>
+        <div class="output-string" id="oneway-output">—</div>
+      </div>
+      <button class="copy-btn" id="copy-oneway" onclick="copyField('oneway-output','copy-oneway')" style="margin-top:8px;margin-bottom:0">Copy</button>
+    </div>
+  </div>
+
+  <!-- ===================== VOLUNTEER LIST ===================== -->
+  <div class="panel" id="panel-volunteer">
+    <div class="info-box">Generate volunteer list strings: HIHP for date ranges, HIPH/V/ for the open volunteer list.</div>
+    <div class="card">
+      <div class="card-title">Volunteer date range (HIHP)</div>
+      <div class="grid2">
+        <div class="field"><label>Start date (e.g. 6Feb)</label><input type="text" id="vol-start" placeholder="6Feb" oninput="genVol()" maxlength="6" /></div>
+        <div class="field"><label>End date (e.g. 7Feb)</label><input type="text" id="vol-end" placeholder="7Feb" oninput="genVol()" maxlength="6" /></div>
+      </div>
+      <div class="output-block" style="margin-top:12px;margin-bottom:0">
+        <div class="output-label">Volunteer list string</div>
+        <div class="output-string" id="vol-output">—</div>
+      </div>
+      <button class="copy-btn" id="copy-vol" onclick="copyField('vol-output','copy-vol')" style="margin-top:8px;margin-bottom:0">Copy</button>
+    </div>
+    <div class="card">
+      <div class="card-title">Open volunteer list (HIPH/V/)</div>
+      <div class="info-box" style="margin-bottom:0">This string opens the volunteer list. No inputs needed.</div>
+      <div class="output-block" style="margin-top:12px;margin-bottom:0">
+        <div class="output-label">String</div>
+        <div class="output-string"><span class="cmd">HIPH/V/</span><span class="sep">^E</span></div>
+      </div>
+      <button class="copy-btn" onclick="copyRaw('HIPH/V/^E', this)" style="margin-top:8px;margin-bottom:0">Copy</button>
+    </div>
+    <div class="card">
+      <div class="card-title">Check sequence status — HISEQ</div>
+      <div class="info-box" style="margin-bottom:0">Displays GREEN/RED TTOT status for all your sequences. No inputs needed — run in personal mode.</div>
+      <div class="output-block" style="margin-top:12px;margin-bottom:0">
+        <div class="output-label">String</div>
+        <div class="output-string"><span class="cmd">HISEQ</span><span class="sep">^E</span></div>
+      </div>
+      <button class="copy-btn" onclick="copyRaw('HISEQ^E', this)" style="margin-top:8px;margin-bottom:0">Copy</button>
+    </div>
+    <div class="card">
+      <div class="card-title">Check sequence qual & status — HIQUAL</div>
+      <div class="grid3">
+        <div class="field">
+          <label>Seat</label>
+          <select id="hiqual-seat" onchange="genHiqual()"><option value="CA">CA</option><option value="FO" selected>FO</option></select>
+        </div>
+        <div class="field"><label>Sequence</label><input type="text" id="hiqual-seq" placeholder="9911" oninput="genHiqual()" maxlength="8" /></div>
+        <div class="field"><label>Date (e.g. 17May)</label><input type="text" id="hiqual-date" placeholder="17May" oninput="genHiqual()" maxlength="6" /></div>
+      </div>
+      <div class="output-block" style="margin-top:12px;margin-bottom:0">
+        <div class="output-label">HIQUAL string</div>
+        <div class="output-string" id="hiqual-output">—</div>
+      </div>
+      <button class="copy-btn" id="copy-hiqual" onclick="copyField('hiqual-output','copy-hiqual')" style="margin-top:8px;margin-bottom:0">Copy</button>
+    </div>
+  </div>
+
+  <!-- ===================== TEST TRADE ===================== -->
+  <div class="panel" id="panel-test">
+    <div class="info-box">Test any transaction for legalities without it actually taking place. All entries and responses are the same as a real transaction — it is automatically ignored after HZ. If the trade fails, the reason will be displayed.</div>
+
+    <div class="card">
+      <div class="card-title">Test mode type</div>
+      <div class="seg-toggle" style="max-width:300px">
+        <button class="seg-btn active" id="test-ot-btn" onclick="setTestMode('OT')">Test vs Open Time</button>
+        <button class="seg-btn" id="test-p2p-btn" onclick="setTestMode('P2P')">Test Pilot-to-Pilot</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Your emp number</div>
+      <div class="field" style="max-width:240px"><label>Employee number</label><input type="text" id="test-myemp" placeholder="857023" oninput="genTest()" maxlength="10" /></div>
+    </div>
+
+    <div class="card" id="test-their-card" style="display:none">
+      <div class="card-title">Their emp number (pilot-to-pilot)</div>
+      <div class="field" style="max-width:240px"><label>Other pilot's employee number</label><input type="text" id="test-theiremp" placeholder="609234" oninput="genTest()" maxlength="10" /></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Seat position</div>
+      <div class="seg-toggle" style="max-width:180px">
+        <button class="seg-btn active" id="test-fo" onclick="setTestSeat('FO')">FO</button>
+        <button class="seg-btn" id="test-ca" onclick="setTestSeat('CA')">CA</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Your trip — A side</div>
+      <div class="grid2">
+        <div class="field"><label>Sequence number</label><input type="text" id="test-seq-a" placeholder="22123" oninput="genTest()" maxlength="8" /></div>
+        <div class="field"><label>Start date (e.g. 13Jan)</label><input type="text" id="test-date-a" placeholder="13Jan" oninput="genTest()" maxlength="6" /></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Their trip — B side</div>
+      <div class="grid2">
+        <div class="field"><label>Sequence number</label><input type="text" id="test-seq-b" placeholder="22456" oninput="genTest()" maxlength="8" /></div>
+        <div class="field"><label>Start date (e.g. 10Jan)</label><input type="text" id="test-date-b" placeholder="10Jan" oninput="genTest()" maxlength="6" /></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Options</div>
+      <div class="toggle-row">
+        <label class="toggle"><input type="checkbox" id="test-dfp" onchange="genTest()" /><span class="tslider"></span></label>
+        <div><div class="toggle-label">Auto DFP adjustment (HTMD)</div><div class="toggle-sub">Include HTMD in the test sequence</div></div>
+      </div>
+    </div>
+
+    <div class="output-block">
+      <div class="output-label">Test string (HTT — no real changes made)</div>
+      <div class="output-string" id="test-output">—</div>
+    </div>
+    <button class="copy-btn" id="copy-test" onclick="copyField('test-output','copy-test')">Copy to clipboard</button>
+    <div class="card"><div class="card-title">Command breakdown</div><div id="test-steps"></div></div>
+  </div>
+
+  <!-- ===================== REFERENCE ===================== -->
+  <div class="panel" id="panel-ref">
+    <div class="card">
+      <div class="card-title">TTOT status lights</div>
+      <div style="display:flex;flex-direction:column;gap:10px;font-size:13px">
+        <div><span class="light green"></span><strong style="color:var(--green-text)">GREEN</strong> — Trip can be dropped or traded with any open sequence you are legal and qualified for</div>
+        <div><span class="light red"></span><strong style="color:var(--red-text)">RED</strong> — Coverage is tight. Drops not allowed. Trades allowed under Red-for-Red rules only</div>
+        <div><span class="light amber"></span><strong style="color:var(--amber-text)">HOLD</strong> — System temporarily on hold. Retry in 5 minutes</div>
+        <div><span class="light gray"></span><strong style="color:var(--text2)">OFF</strong> — TTOT not yet open for this period, or system turned off for this date</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Red-for-Red trading rules</div>
+      <div class="ref-scroll">
+        <table class="ref-table">
+          <thead><tr><th>Drop status</th><th>Pick-up status</th><th>Allowed?</th><th>Condition</th></tr></thead>
+          <tbody>
+            <tr><td><span class="light green"></span>Green</td><td><span class="light green"></span>Green</td><td style="color:var(--green-text)">Yes</td><td class="desc-cell">No restriction</td></tr>
+            <tr><td><span class="light green"></span>Green</td><td><span class="light red"></span>Red</td><td style="color:var(--green-text)">Yes</td><td class="desc-cell">No restriction</td></tr>
+            <tr><td><span class="light red"></span>Red</td><td><span class="light green"></span>Green</td><td style="color:var(--red-text)">No</td><td class="desc-cell">Drop not allowed</td></tr>
+            <tr><td><span class="light red"></span>Red</td><td><span class="light red"></span>Red — same date</td><td style="color:var(--green-text)">Yes</td><td class="desc-cell">Same start & end date: no restriction. Different end date: pickup must be redder</td></tr>
+            <tr><td><span class="light red"></span>Red</td><td><span class="light red"></span>Red — overlapping</td><td style="color:var(--green-text)">Yes</td><td class="desc-cell">Pickup must be redder than drop trip</td></tr>
+            <tr><td><span class="light red"></span>Red</td><td><span class="light red"></span>Red — different dates</td><td style="color:var(--green-text)">Yes</td><td class="desc-cell">Pickup must be redder than drop trip</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="warn-box" style="margin-top:12px;margin-bottom:0">Pickups are always allowed regardless of RED/GREEN status. Drops are not allowed on RED days. Posting via HIPOST is always allowed and bypasses RED restrictions.</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">All DECS / TTOT commands</div>
+      <div class="ref-scroll">
+        <table class="ref-table">
+          <thead><tr><th>Command</th><th>Description</th><th>Example</th></tr></thead>
+          <tbody>
+            <tr><td class="cmd-cell">HIY</td><td class="desc-cell">Enable trip trade authorization (must be on for all trades)</td><td class="ex-cell">HIY</td></tr>
+            <tr><td class="cmd-cell">HIN</td><td class="desc-cell">Disable trip trade authorization (prevents others giving you a trip without coordination)</td><td class="ex-cell">HIN</td></tr>
+            <tr><td class="cmd-cell">HT</td><td class="desc-cell">Enter TTOT mode vs open time (shortcut for HT/YOUR EMP#/OPEN)</td><td class="ex-cell">HT</td></tr>
+            <tr><td class="cmd-cell">HT/EMP/EMP</td><td class="desc-cell">Enter pilot-to-pilot trade mode</td><td class="ex-cell">HT/123450/678900</td></tr>
+            <tr><td class="cmd-cell">HTS/A/SEQ/DATE</td><td class="desc-cell">Designate your trip (A side — the trip you're giving up)</td><td class="ex-cell">HTS/A/6228/10Jul</td></tr>
+            <tr><td class="cmd-cell">HTS/B/SEQ/DATE/SEAT</td><td class="desc-cell">Designate the trip you're picking up (B side)</td><td class="ex-cell">HTS/B/6399/10Jul/FO</td></tr>
+            <tr><td class="cmd-cell">HTO/B/SEQ/DATE/SEAT</td><td class="desc-cell">Pick up from open time or HIPOST list</td><td class="ex-cell">HTO/B/22123/13Jan/FO</td></tr>
+            <tr><td class="cmd-cell">HTO/A/SEQ/DATE</td><td class="desc-cell">One-way drop — designate your trip being dropped to another pilot</td><td class="ex-cell">HTO/A/26114/13Dec</td></tr>
+            <tr><td class="cmd-cell">HTMD</td><td class="desc-cell">Auto-remove duty free period (DFP) conflicts to accommodate the trade</td><td class="ex-cell">HTMD</td></tr>
+            <tr><td class="cmd-cell">HTD/A/24/DATE</td><td class="desc-cell">Manually delete a DFP (for composite/part-time pilots)</td><td class="ex-cell">HTD/A/24/10Jan</td></tr>
+            <tr><td class="cmd-cell">HTA/A/24/DATE</td><td class="desc-cell">Manually add a DFP (for composite/part-time pilots)</td><td class="ex-cell">HTA/A/24/13Jan</td></tr>
+            <tr><td class="cmd-cell">HZ</td><td class="desc-cell">Finalize and complete the transaction</td><td class="ex-cell">HZ</td></tr>
+            <tr><td class="cmd-cell">ET</td><td class="desc-cell">Alternative finalizer — use if response says "TRIP TRADE FINALIZATION STARTED"</td><td class="ex-cell">ET</td></tr>
+            <tr><td class="cmd-cell">IG</td><td class="desc-cell">Cancel / ignore current transaction at any point before HZ</td><td class="ex-cell">IG</td></tr>
+            <tr><td class="cmd-cell">HTT/EMP/OPEN</td><td class="desc-cell">Test a TTOT transaction without making real changes</td><td class="ex-cell">HTT/857023/OPEN</td></tr>
+            <tr><td class="cmd-cell">HTT/EMP/EMP</td><td class="desc-cell">Test a pilot-to-pilot transaction without making real changes</td><td class="ex-cell">HTT/123450/678900</td></tr>
+            <tr><td class="cmd-cell">HIPOST/SEQ/DATE/UNC</td><td class="desc-cell">Post a trip to the drop list (uncredited)</td><td class="ex-cell">HIPOST/9905/16May/UNC</td></tr>
+            <tr><td class="cmd-cell">HIPOST/SEQ/DATE/UNC/B</td><td class="desc-cell">Post trip to drop list + HIBOARD indicator</td><td class="ex-cell">HIPOST/9905/16May/UNC/B</td></tr>
+            <tr><td class="cmd-cell">HIPOST/SEQ/DATE/D</td><td class="desc-cell">Delete a posted sequence from the drop list</td><td class="ex-cell">HIPOST/9905/16May/D</td></tr>
+            <tr><td class="cmd-cell">HISEQ</td><td class="desc-cell">Display GREEN/RED TTOT status for all your sequences</td><td class="ex-cell">HISEQ</td></tr>
+            <tr><td class="cmd-cell">HIQUAL/SEAT/SEQ/DATE</td><td class="desc-cell">Display TTOT status and qualifications for a specific sequence</td><td class="ex-cell">HIQUAL/FO/9911/17May</td></tr>
+            <tr><td class="cmd-cell">HITRIP</td><td class="desc-cell">Display TTOT help screen with all command entries</td><td class="ex-cell">HITRIP</td></tr>
+            <tr><td class="cmd-cell">N4D/BASE/EQP/SEAT/DATE</td><td class="desc-cell">View all open and posted sequences available for pickup</td><td class="ex-cell">N4D/DFW/EMJ/FO/10Jan</td></tr>
+            <tr><td class="cmd-cell">N4DL/BASE/EQP/SEAT/DATE</td><td class="desc-cell">View only sequences you are qualified and legal to pick up</td><td class="ex-cell">N4DL/DFW/EMJ/FO/18Jan</td></tr>
+            <tr><td class="cmd-cell">N4T/SEQ/DATE</td><td class="desc-cell">List "redder" open sequences to trade your red sequence against</td><td class="ex-cell">N4T/22123/24Jan</td></tr>
+            <tr><td class="cmd-cell">N4TL/SEQ/DATE</td><td class="desc-cell">List redder open sequences you are qualified and legal to trade into</td><td class="ex-cell">N4TL/22123/24Sep</td></tr>
+            <tr><td class="cmd-cell">HIHP/DATE/DATE</td><td class="desc-cell">Volunteer list for a date range</td><td class="ex-cell">HIHP/6Feb/7Feb</td></tr>
+            <tr><td class="cmd-cell">HIPH/V/</td><td class="desc-cell">Open volunteer list</td><td class="ex-cell">HIPH/V/</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Add / removal codes</div>
+      <table class="ref-table">
+        <thead><tr><th>Code</th><th>Meaning</th></tr></thead>
+        <tbody>
+          <tr><td class="cmd-cell">OO</td><td class="desc-cell">Add/removal code for Trip Trade with Open Time</td></tr>
+          <tr><td class="cmd-cell">SD</td><td class="desc-cell">Add/removal code for Posted Sequence or one-way trip trade</td></tr>
+          <tr><td class="cmd-cell">TT</td><td class="desc-cell">Pilot-to-pilot two-way trade</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Key rules & notes</div>
+      <div style="display:flex;flex-direction:column;gap:10px;font-size:13px;color:var(--text2);line-height:1.6">
+        <div>• TTOT is <strong style="color:var(--text)">first come, first served</strong> — not seniority-based</div>
+        <div>• You must be in <strong style="color:var(--text)">personal mode</strong> and have HIY on before any transaction</div>
+        <div>• TTOT cannot handle multiple sequence trades (pick up 2, drop 1) — those go to Swaps &amp; Drops</div>
+        <div>• Only full trips can be traded. No partial trips, no out-of-base trips</div>
+        <div>• Reserve pilots cannot use TTOT</div>
+        <div>• HTMD usually does NOT work for Composite or Part-Time pilots — use HTD/HTA manually</div>
+        <div>• Expired qualifications or passport = cannot use TTOT</div>
+        <div>• Entering <strong style="color:var(--text)">IG</strong> at any time before HZ cancels the entire transaction</div>
+        <div>• The MEX qualification is the only DIV actively enforced in the system</div>
+        <div>• Trip trades resulting in a loss of time are uncredited</div>
+        <div>• TTOT 24-hour window: opens 23rd at 12pm CT, closes 24th at 12pm CT</div>
+        <div>• Full TTOT functionality resumes after bids are final on the 26th at 12pm CT</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  let swapSeat = 'FO', puSeat = 'FO', testSeat = 'FO', testMode = 'OT';
+
+  function showTab(name) {
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.getElementById('panel-' + name).classList.add('active');
+    event.target.classList.add('active');
+  }
+
+  function fmtDate(raw) {
+    if (!raw) return '';
+    const d = raw.trim();
+    const m = d.match(/^(\d{1,2})([A-Za-z]{3})$/);
+    if (!m) return d;
+    return m[1].padStart(2,'0') + m[2].charAt(0).toUpperCase() + m[2].slice(1,3).toLowerCase();
+  }
+
+  function mkSteps(steps) {
+    return steps.map((s,i) => `
+      <div class="bk-row">
+        <span class="bk-num">${i+1}</span>
+        <span class="bk-code">${s.code}</span>
+        <span class="bk-desc">${s.desc}</span>
+      </div>`).join('');
+  }
+
+  function setSeat(id, side) {
+    if (side === 'swap') { swapSeat = id; document.getElementById('swap-fo').classList.toggle('active', id==='FO'); document.getElementById('swap-ca').classList.toggle('active', id==='CA'); genSwap(); }
+    if (side === 'pu') { puSeat = id; document.getElementById('pu-fo').classList.toggle('active', id==='FO'); document.getElementById('pu-ca').classList.toggle('active', id==='CA'); genPickup(); }
+    if (side === 'test') { testSeat = id; document.getElementById('test-fo').classList.toggle('active', id==='FO'); document.getElementById('test-ca').classList.toggle('active', id==='CA'); genTest(); }
+  }
+  function setSwapSeat(s) { setSeat(s,'swap'); }
+  function setPuSeat(s) { setSeat(s,'pu'); }
+  function setTestSeat(s) { setSeat(s,'test'); }
+
+  function setTestMode(m) {
+    testMode = m;
+    document.getElementById('test-ot-btn').classList.toggle('active', m==='OT');
+    document.getElementById('test-p2p-btn').classList.toggle('active', m==='P2P');
+    document.getElementById('test-their-card').style.display = m==='P2P' ? '' : 'none';
+    genTest();
+  }
+
+  function genLogin() {
+    const emp = document.getElementById('login-emp').value.trim();
+    const pass = document.getElementById('login-pass').value.trim();
+    const out = document.getElementById('login-output');
+    const steps = document.getElementById('login-steps');
+    if (!emp && !pass) { out.textContent = '—'; steps.innerHTML = ''; return; }
+    const empStr = emp || '______';
+    const passStr = pass || '________';
+    const str = `//mq^eBSIP${empStr}^E${passStr}^E`;
+    out.innerHTML = `<span class="login">//mq</span><span class="sep">^e</span><span class="cmd">BSIP</span><span class="val">${empStr}</span><span class="sep">^E</span><span class="val">${passStr}</span><span class="sep">^E</span>`;
+    steps.innerHTML = mkSteps([
+      { code: '//mq', desc: 'Switch to personal mode' },
+      { code: `BSIP${empStr}`, desc: 'Sign in with employee number' },
+      { code: passStr, desc: 'Enter password' },
+    ]);
+    out.dataset.raw = str;
+  }
+
+  function genSwap() {
+    const seqA = document.getElementById('swap-seq-a').value.trim();
+    const dateA = fmtDate(document.getElementById('swap-date-a').value);
+    const seqB = document.getElementById('swap-seq-b').value.trim();
+    const dateB = fmtDate(document.getElementById('swap-date-b').value);
+    const dfp = document.getElementById('swap-dfp').checked;
+    const et = document.getElementById('swap-et').checked;
+    const finalizer = et ? 'ET' : 'HZ';
+
+    const pA = seqA && dateA ? `HTS/A/${seqA}/${dateA}` : 'HTS/A/___/___';
+    const pB = seqB && dateB ? `HTS/B/${seqB}/${dateB}/${swapSeat}` : `HTS/B/___/___/${swapSeat}`;
+
+    const segs = ['HIY','HT', pA, pB];
+    const stepDefs = [
+      { code:'HIY', desc:'Enable trip trade authorization' },
+      { code:'HT', desc:'Enter trip trade mode' },
+      { code:pA, desc:'Designate your trip (A side — giving up)' },
+      { code:pB, desc:`Designate their trip (B side — picking up) — ${swapSeat} seat` },
+    ];
+    if (dfp) { segs.push('HTMD'); stepDefs.push({ code:'HTMD', desc:'Auto-remove duty free period conflicts' }); }
+    segs.push(finalizer);
+    stepDefs.push({ code:finalizer, desc: et ? 'Finalize (use when DECS says "TRIP TRADE FINALIZATION STARTED")' : 'Finalize and complete the transaction' });
+
+    const raw = segs.join('^E');
+    document.getElementById('swap-output').textContent = raw;
+    document.getElementById('swap-output').dataset.raw = raw;
+    document.getElementById('swap-steps').innerHTML = mkSteps(stepDefs);
+  }
+
+  function genPickup() {
+    const seq = document.getElementById('pu-seq').value.trim();
+    const date = fmtDate(document.getElementById('pu-date').value);
+    const dfp = document.getElementById('pu-dfp').checked;
+
+    const pB = seq && date ? `HTO/B/${seq}/${date}/${puSeat}` : `HTO/B/___/___/${puSeat}`;
+    const segs = ['HIY','HT', pB];
+    const stepDefs = [
+      { code:'HIY', desc:'Enable trip trade authorization' },
+      { code:'HT', desc:'Enter TTOT mode' },
+      { code:pB, desc:`Pick up sequence from open time or HIPOST list — ${puSeat} seat` },
+    ];
+    if (dfp) { segs.push('HTMD'); stepDefs.push({ code:'HTMD', desc:'Auto-remove duty free period conflicts' }); }
+    segs.push('HZ');
+    stepDefs.push({ code:'HZ', desc:'Finalize and complete the transaction' });
+
+    const raw = segs.join('^E');
+    document.getElementById('pu-output').textContent = raw;
+    document.getElementById('pu-output').dataset.raw = raw;
+    document.getElementById('pu-steps').innerHTML = mkSteps(stepDefs);
+  }
+
+  function genN4D() {
+    const base = document.getElementById('n4d-base').value.trim() || 'BASE';
+    const eqp = document.getElementById('n4d-eqp').value.trim() || 'EQP';
+    const seat = document.getElementById('n4d-seat').value;
+    const date = fmtDate(document.getElementById('n4d-date').value) || 'DATE';
+    const legal = document.getElementById('n4d-legal').checked;
+    const cmd = legal ? 'N4DL' : 'N4D';
+    const str = `${cmd}/${base}/${eqp}/${seat}/${date}^E`;
+    document.getElementById('n4d-output').textContent = str;
+    document.getElementById('n4d-output').dataset.raw = str;
+  }
+
+  function genPost() {
+    const seq = document.getElementById('post-seq').value.trim();
+    const date = fmtDate(document.getElementById('post-date').value);
+    const hib = document.getElementById('post-hiboard').checked;
+    if (!seq && !date) { document.getElementById('post-output').textContent = '—'; return; }
+    const s = seq || '____'; const d = date || '___';
+    const str = `HIPOST/${s}/${d}/UNC${hib?'/B':''}^E`;
+    document.getElementById('post-output').textContent = str;
+    document.getElementById('post-output').dataset.raw = str;
+  }
+
+  function genDel() {
+    const seq = document.getElementById('del-seq').value.trim();
+    const date = fmtDate(document.getElementById('del-date').value);
+    if (!seq && !date) { document.getElementById('del-output').textContent = '—'; return; }
+    const s = seq || '____'; const d = date || '___';
+    const str = `HIPOST/${s}/${d}/D^E`;
+    document.getElementById('del-output').textContent = str;
+    document.getElementById('del-output').dataset.raw = str;
+  }
+
+  function genOneway() {
+    const myEmp = document.getElementById('drop-myemp').value.trim();
+    const theirEmp = document.getElementById('drop-theiremp').value.trim();
+    const seq = document.getElementById('drop-seq').value.trim();
+    const date = fmtDate(document.getElementById('drop-date').value);
+    const dfp = document.getElementById('drop-dfp').checked;
+
+    const me = myEmp || 'YOUREMP'; const them = theirEmp || 'THEIREMP';
+    const s = seq || '____'; const d = date || '___';
+    const htLine = `HT/${me}/${them}`;
+    const dropLine = `HTO/A/${s}/${d}`;
+    const segs = ['HIY', htLine, dropLine];
+    const stepDefs = [
+      { code:'HIY', desc:'Enable trip trade authorization' },
+      { code:htLine, desc:'Enter pilot-to-pilot mode — your emp / their emp' },
+      { code:dropLine, desc:'Designate your trip being dropped to them (A side)' },
+    ];
+    if (dfp) { segs.push('HTMD'); stepDefs.push({ code:'HTMD', desc:"Auto-remove the receiving pilot's duty free period conflicts" }); }
+    segs.push('HZ');
+    stepDefs.push({ code:'HZ', desc:'Finalize and complete' });
+
+    const raw = segs.join('^E');
+    document.getElementById('oneway-output').textContent = raw;
+    document.getElementById('oneway-output').dataset.raw = raw;
+  }
+
+  function genVol() {
+    const s = fmtDate(document.getElementById('vol-start').value);
+    const e = fmtDate(document.getElementById('vol-end').value);
+    if (!s && !e) { document.getElementById('vol-output').textContent = '—'; return; }
+    const str = `HIHP/${s||'___'}/${e||'___'}^E`;
+    document.getElementById('vol-output').textContent = str;
+    document.getElementById('vol-output').dataset.raw = str;
+  }
+
+  function genHiqual() {
+    const seat = document.getElementById('hiqual-seat').value;
+    const seq = document.getElementById('hiqual-seq').value.trim();
+    const date = fmtDate(document.getElementById('hiqual-date').value);
+    if (!seq && !date) { document.getElementById('hiqual-output').textContent = '—'; return; }
+    const s = seq || '____'; const d = date || '___';
+    const str = `HIQUAL/${seat}/${s}/${d}^E`;
+    document.getElementById('hiqual-output').textContent = str;
+    document.getElementById('hiqual-output').dataset.raw = str;
+  }
+
+  function genTest() {
+    const myEmp = document.getElementById('test-myemp').value.trim() || 'YOUREMP';
+    const theirEmp = document.getElementById('test-theiremp').value.trim() || 'THEIREMP';
+    const seqA = document.getElementById('test-seq-a').value.trim();
+    const dateA = fmtDate(document.getElementById('test-date-a').value);
+    const seqB = document.getElementById('test-seq-b').value.trim();
+    const dateB = fmtDate(document.getElementById('test-date-b').value);
+    const dfp = document.getElementById('test-dfp').checked;
+
+    const target = testMode === 'OT' ? 'OPEN' : theirEmp;
+    const httLine = `HTT/${myEmp}/${target}`;
+    const pA = seqA && dateA ? `HTS/A/${seqA}/${dateA}` : 'HTS/A/___/___';
+    const pB = seqB && dateB ? `HTS/B/${seqB}/${dateB}/${testSeat}` : `HTS/B/___/___/${testSeat}`;
+    const segs = [httLine, pA, pB];
+    const stepDefs = [
+      { code:httLine, desc:`Enter TEST mode — ${testMode === 'OT' ? 'vs open time' : 'pilot-to-pilot'} (no real changes made)` },
+      { code:pA, desc:'Designate your trip (A side)' },
+      { code:pB, desc:`Designate their trip (B side) — ${testSeat}` },
+    ];
+    if (dfp) { segs.push('HTMD'); stepDefs.push({ code:'HTMD', desc:'Test with DFP removal' }); }
+    segs.push('HZ');
+    stepDefs.push({ code:'HZ', desc:'Complete the test (transaction is automatically cancelled)' });
+
+    const raw = segs.join('^E');
+    document.getElementById('test-output').textContent = raw;
+    document.getElementById('test-output').dataset.raw = raw;
+    document.getElementById('test-steps').innerHTML = mkSteps(stepDefs);
+  }
+
+  function copyField(outputId, btnId) {
+    const el = document.getElementById(outputId);
+    const text = el.dataset.raw || el.textContent;
+    if (!text || text === '—') return;
+    navigator.clipboard.writeText(text).then(() => {
+      const btn = document.getElementById(btnId);
+      const orig = btn.textContent;
+      btn.textContent = 'Copied!';
+      btn.classList.add('copied');
+      setTimeout(() => { btn.textContent = orig; btn.classList.remove('copied'); }, 2000);
+    });
+  }
+
+  function copyRaw(text, btn) {
+    navigator.clipboard.writeText(text).then(() => {
+      const orig = btn.textContent;
+      btn.textContent = 'Copied!';
+      btn.classList.add('copied');
+      setTimeout(() => { btn.textContent = orig; btn.classList.remove('copied'); }, 2000);
+    });
+  }
+
+  genLogin(); genSwap(); genPickup(); genN4D(); genPost(); genDel(); genOneway(); genVol(); genHiqual(); genTest();
+</script>
+</body>
+</html>
